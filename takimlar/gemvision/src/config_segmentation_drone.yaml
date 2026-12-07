@@ -1,0 +1,24 @@
+# T3 iniş alanı segmentasyonu - ModelMaker ayar dosyası (ilk uçtan uca deneme)
+common:
+    target_module: 'vision'
+    task_type: 'segmentation'
+    target_device: 'AM67A'          # T3 Gemstone O1'deki işlemci
+    run_name: '{date-time}/{model_name}'
+
+dataset:
+    enable: True
+    dataset_name: drone_landing
+    # İçinde images/ ve annotations/instances.json olan klasör (WSL içindeki kopya)
+    input_data_path: '/home/kullanici/data/tugraz_coco'
+
+training:
+    enable: True
+    model_name: 'deeplabv3plus_mobilenetv2_tv_edgeailite'
+    # Bizim 255 (yok say) piksellerimiz ayrı bir "arka plan" sınıfı olarak öğrenilmesin
+    with_background_class: False
+    training_epochs: 3              # sadece boru hattı denemesi; gerçek eğitimde artıracağız
+    num_gpus: 1
+
+compilation:
+    enable: True
+    tensor_bits: 8

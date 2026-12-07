@@ -1,0 +1,8 @@
+# Derleme sırasında oluşan ara dosyalar: kartta çalışmak için gerekmez, ayrıca yerel yollar içerir
+model/artifacts/tempDir/
+# Veri seti, eğitim ağırlıkları, sanal ortamlar repoya girmez
+*.pth
+*.tar.gz
+.venv/
+venv/
+cikti/
