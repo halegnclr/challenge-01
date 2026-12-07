@@ -3,8 +3,8 @@ TU Graz Semantic Drone Dataset (v1.1 zip) -> proje sınıfları + COCO (ModelMak
 
 Ne yapar?
   1) Zip'i açmadan içinden görüntü ve RGB maskeleri okur.
-  2) Her RGB rengini config/class_mapping.json'a göre yeni sınıf numarasına çevirir
-     (0 düz zemin, 1 bitki, 2 su, 3 yapı/engel, 4 canlı+araç, 255 yok say).
+  2) Her RGB rengini class_mapping.json'a göre yeni sınıf numarasına çevirir
+     (0 düz zemin, 1 çim, 2 bitki örtüsü, 3 su, 4 yapı/engel, 5 canlı+araç, 255 yok say).
   3) Görüntüyü ve maskeyi küçültür (maske: en yakın komşu, renkler karışmasın diye).
   4) Çıktı:
        <cikti>/images/000.jpg               küçültülmüş görüntü
@@ -12,8 +12,13 @@ Ne yapar?
        <cikti>/annotations/instances.json   COCO (tüm görüntüler)
        <cikti>/annotations/instances_train.json, instances_val.json  (bizim ayırdığımız bölme)
 
-Kullanım:
-  python donustur_tugraz.py --zip <zip yolu> --esleme <class_mapping.json> --cikti <klasör>
+Bölme: modelimiz 318 eğitim / 82 doğrulama görüntüsüyle eğitildi. Doğrulama görüntülerinin
+adları bolme_dogrulama.txt dosyasındadır (eğitimdekiler bolme_egitim.txt) ve betik bu listeyi
+varsayılan olarak kullanır; böylece aynı bölme yeniden üretilir. Liste yoksa ya da
+--dogrulama-listesi "" verilirse son %20'lik ardışık blok doğrulamaya ayrılır.
+
+Kullanım (training/ klasöründen):
+  python donustur_tugraz.py --zip semantic_drone_dataset.zip --esleme class_mapping.json --cikti ~/data/tugraz_coco
   (deneme için: --limit 3)
 
 Gereken paketler: numpy, Pillow
@@ -29,6 +34,7 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None  # 24 MP görüntülerde Pillow uyarısını kapat
 
+BURASI = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR = "semantic_drone_dataset/training_set/images/"
 MASK_DIR = "semantic_drone_dataset/training_set/gt/semantic/label_images/"
 
@@ -95,10 +101,12 @@ def bbox_hesapla(ikili):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", required=True)
-    ap.add_argument("--esleme", required=True, help="config/class_mapping.json")
+    ap.add_argument("--esleme", default=os.path.join(BURASI, "class_mapping.json"), help="class_mapping.json")
     ap.add_argument("--cikti", required=True)
     ap.add_argument("--uzun-kenar", type=int, default=1536, help="küçültme sonrası uzun kenar (px)")
-    ap.add_argument("--val-orani", type=float, default=0.2)
+    ap.add_argument("--val-orani", type=float, default=0.2, help="liste yoksa: son blokta doğrulama oranı")
+    ap.add_argument("--dogrulama-listesi", default=os.path.join(BURASI, "bolme_dogrulama.txt"),
+                    help="doğrulama görüntü adları (uzantısız, satır başına bir ad); \"\" = ardışık blok")
     ap.add_argument("--limit", type=int, default=None, help="deneme için ilk N görüntü")
     args = ap.parse_args()
 
@@ -173,10 +181,18 @@ def main():
 
     # Bölme: rastgele değil, ardışık blok. Ardışık kareler birbirine çok benzer;
     # rastgele bölünce doğrulama skoru olduğundan iyi görünür.
-    n_val = max(1, round(len(images) * args.val_orani)) if len(images) > 1 else 0
     coco_yaz("instances.json", images)
-    coco_yaz("instances_train.json", images[: len(images) - n_val])
-    coco_yaz("instances_val.json", images[len(images) - n_val:])
+    if args.dogrulama_listesi and os.path.exists(args.dogrulama_listesi):
+        with open(args.dogrulama_listesi, encoding="utf-8") as f:
+            val_adlar = {s.strip() for s in f if s.strip()}
+        val = [im for im in images if os.path.splitext(im["file_name"])[0] in val_adlar]
+        egitim = [im for im in images if os.path.splitext(im["file_name"])[0] not in val_adlar]
+        print(f"Bölme listeden: {len(egitim)} eğitim, {len(val)} doğrulama ({args.dogrulama_listesi})")
+    else:
+        n_val = max(1, round(len(images) * args.val_orani)) if len(images) > 1 else 0
+        egitim, val = images[: len(images) - n_val], images[len(images) - n_val:]
+    coco_yaz("instances_train.json", egitim)
+    coco_yaz("instances_val.json", val)
 
     print(f"Bitti: {len(images)} görüntü, {len(annotations)} anotasyon, "
           f"tabloda olmayan renkli piksel: {toplam_bilinmeyen}")

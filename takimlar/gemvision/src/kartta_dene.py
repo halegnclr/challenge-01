@@ -4,9 +4,12 @@ Kartta (T3 Gemstone O1) ilk deneme: ModelMaker'ın derlediği paketi TIDL ile ç
 Ne yapar?
   1) Paket klasöründeki model (.onnx) ve TIDL artifacts klasörünü bulur.
   2) ONNX Runtime oturumunu TIDLExecutionProvider ile açar (hızlandırıcı).
-  3) Verilen klasördeki görüntüleri 512x512'ye küçültüp modele verir.
+  3) Verilen klasördeki görüntüleri 512x512'ye küçültüp (cv2, RGB; param.yaml ile aynı) modele verir.
   4) Her görüntü için süreyi ölçer, çıkan maskeyi PNG olarak kaydeder.
   5) Maske klasörü verilirse mIoU hesaplar (255 = yok say).
+
+Not: test-seti/ üzerinde resmi ölçüm degerlendir.py (degerlendir.sh) ile yapılır; bu betik
+kartta hızlı deneme ve --cpu karşılaştırması içindir.
 
 Kullanım (kartta, root olarak):
   sudo su
@@ -20,11 +23,15 @@ import argparse
 import glob
 import json
 import os
+import sys
 import time
 
 import numpy as np
 from PIL import Image
 import onnxruntime as ort
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from degerlendir import on_isle as on_isle_kare, goruntu_oku  # noqa: E402
 
 GIRIS = 512          # modelin giriş boyutu (param.yaml: 512x512)
 SINIF_SAYISI = 6
@@ -55,12 +62,12 @@ def oturum_ac(model, artifacts, sadece_cpu):
 
 
 def on_isle(yol):
-    """Görüntü -> (1, 3, 512, 512) uint8. Normalizasyon modelin içinde (derlemede eklendi)."""
-    img = Image.open(yol).convert("RGB")
-    boyut = img.size
-    img = img.resize((GIRIS, GIRIS), Image.BILINEAR)
-    x = np.asarray(img, dtype=np.uint8).transpose(2, 0, 1)[None]
-    return x, boyut
+    """Görüntü -> ((1, 3, 512, 512) uint8, (genişlik, yükseklik)).
+
+    Ön işleme degerlendir.py / canli.py ile ortaktır (param.yaml: cv2, INTER_LINEAR, RGB).
+    """
+    kare = goruntu_oku(yol)
+    return on_isle_kare(kare), (kare.shape[1], kare.shape[0])
 
 
 def miou_hesapla(karisiklik):

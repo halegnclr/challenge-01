@@ -1,0 +1,230 @@
+{
+  "_aciklama": "TU Graz Semantic Drone Dataset v1.1 (class_dict.csv, RGB maskeler) -> proje sinifleri. 255 = yok say.",
+  "new_classes": {
+    "0": "duz_zemin",
+    "1": "cim",
+    "2": "bitki_ortusu",
+    "3": "su",
+    "4": "yapi_engel",
+    "5": "canli_arac"
+  },
+  "ignore_index": 255,
+  "source_classes": [
+    {
+      "name": "unlabeled",
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "new_id": 255
+    },
+    {
+      "name": "paved-area",
+      "rgb": [
+        128,
+        64,
+        128
+      ],
+      "new_id": 0
+    },
+    {
+      "name": "dirt",
+      "rgb": [
+        130,
+        76,
+        0
+      ],
+      "new_id": 0
+    },
+    {
+      "name": "grass",
+      "rgb": [
+        0,
+        102,
+        0
+      ],
+      "new_id": 1
+    },
+    {
+      "name": "gravel",
+      "rgb": [
+        112,
+        103,
+        87
+      ],
+      "new_id": 0
+    },
+    {
+      "name": "water",
+      "rgb": [
+        28,
+        42,
+        168
+      ],
+      "new_id": 3
+    },
+    {
+      "name": "rocks",
+      "rgb": [
+        48,
+        41,
+        30
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "pool",
+      "rgb": [
+        0,
+        50,
+        89
+      ],
+      "new_id": 3
+    },
+    {
+      "name": "vegetation",
+      "rgb": [
+        107,
+        142,
+        35
+      ],
+      "new_id": 2
+    },
+    {
+      "name": "roof",
+      "rgb": [
+        70,
+        70,
+        70
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "wall",
+      "rgb": [
+        102,
+        102,
+        156
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "window",
+      "rgb": [
+        254,
+        228,
+        12
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "door",
+      "rgb": [
+        254,
+        148,
+        12
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "fence",
+      "rgb": [
+        190,
+        153,
+        153
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "fence-pole",
+      "rgb": [
+        153,
+        153,
+        153
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "person",
+      "rgb": [
+        255,
+        22,
+        96
+      ],
+      "new_id": 5
+    },
+    {
+      "name": "dog",
+      "rgb": [
+        102,
+        51,
+        0
+      ],
+      "new_id": 5
+    },
+    {
+      "name": "car",
+      "rgb": [
+        9,
+        143,
+        150
+      ],
+      "new_id": 5
+    },
+    {
+      "name": "bicycle",
+      "rgb": [
+        119,
+        11,
+        32
+      ],
+      "new_id": 5
+    },
+    {
+      "name": "tree",
+      "rgb": [
+        51,
+        51,
+        0
+      ],
+      "new_id": 2
+    },
+    {
+      "name": "bald-tree",
+      "rgb": [
+        190,
+        250,
+        190
+      ],
+      "new_id": 2
+    },
+    {
+      "name": "ar-marker",
+      "rgb": [
+        112,
+        150,
+        146
+      ],
+      "new_id": 255
+    },
+    {
+      "name": "obstacle",
+      "rgb": [
+        2,
+        135,
+        115
+      ],
+      "new_id": 4
+    },
+    {
+      "name": "conflicting",
+      "rgb": [
+        255,
+        0,
+        0
+      ],
+      "new_id": 255
+    }
+  ]
+}

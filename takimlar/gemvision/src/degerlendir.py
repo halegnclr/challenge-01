@@ -2,7 +2,15 @@
 """GemVision: test-seti/ üzerinde segmentasyon modelini TIDL ile çalıştırıp sonuc.json yazar.
 
 Test seti biçimi: siniflar.txt, goruntuler/*.jpg|png, maskeler/*.png (255 = yok say).
-Süre ölçümü yalnızca model çalışma süresini kapsar (ön işleme ve kayıt hariç).
+Süre ölçümü yalnızca model çalışma süresini kapsar (ön işleme ve kayıt hariç); uçtan uca
+FPS için canli.py'nin ozet.json'una bakın.
+
+Ön işleme model/param.yaml ile aynıdır (cv2, INTER_LINEAR, 512x512, RGB, uint8 NCHW) ve canli.py
+de aynı on_isle() işlevini kullanır.
+
+İniş noktası: her tahmin maskesinde inis_noktasi.py ile nokta seçilir ve gerçek maskeyle
+denetlenir (ek_metrikler: inis_*). Seçilen noktanın çevresindeki en küçük güvenli dairede
+(kısa kenarın %6'sı) gerçekte güvensiz piksel varsa nokta "hatalı" sayılır.
 """
 import argparse
 import glob
@@ -16,6 +24,14 @@ import time
 import numpy as np
 from PIL import Image
 import onnxruntime as ort
+
+# OpenCV kartta yoksa değerlendirme yine çalışsın: ön işleme PIL'e düşer, iniş metrikleri atlanır
+try:
+    import cv2
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from inis_noktasi import inis_noktasi_sec
+except ImportError:
+    cv2 = None
 
 GIRIS = 512  # modelin giriş boyutu (512x512)
 
@@ -56,9 +72,49 @@ def oturum_ac(model, artifacts, sadece_cpu):
     )
 
 
-def on_isle(yol):
-    img = Image.open(yol).convert("RGB").resize((GIRIS, GIRIS), Image.BILINEAR)
-    return np.asarray(img, dtype=np.uint8).transpose(2, 0, 1)[None]
+def on_isle(kare_bgr):
+    """BGR görüntü (cv2.imread / kamera karesi) -> (1, 3, 512, 512) uint8, RGB.
+
+    model/param.yaml ile aynı: backend cv2, interpolation 1 (INTER_LINEAR), en-boy oranı korunmadan
+    512x512, reverse_channels false (RGB). Normalizasyon modelin içinde (derlemede eklendi).
+    Önce küçültüp sonra renk çeviriyoruz: aynı sonuç, daha az iş.
+    """
+    if cv2 is None:   # yedek yol: PIL (biraz farklı yeniden boyutlandırma)
+        x = np.asarray(Image.fromarray(kare_bgr[..., ::-1]).resize((GIRIS, GIRIS), Image.BILINEAR))
+        return np.ascontiguousarray(x.transpose(2, 0, 1)[None])
+    x = cv2.resize(kare_bgr, (GIRIS, GIRIS), interpolation=cv2.INTER_LINEAR)
+    x = cv2.cvtColor(x, cv2.COLOR_BGR2RGB)
+    return np.ascontiguousarray(x.transpose(2, 0, 1)[None])
+
+
+def goruntu_oku(yol):
+    """Görüntü -> BGR uint8 (H, W, 3)."""
+    if cv2 is None:
+        return np.asarray(Image.open(yol).convert("RGB"))[..., ::-1].copy()
+    kare = cv2.imread(yol, cv2.IMREAD_COLOR)
+    if kare is None:
+        raise SystemExit("HATA: görüntü okunamadı: " + yol)
+    return kare
+
+
+def inis_denetle(tahmin, gt, guvenli, min_yaricap_orani=0.06):
+    """Tahmin maskesinde iniş noktası seçer, gerçek maskeyle denetler.
+
+    Dönüş: (nokta bulundu mu, daire içindeki gerçek güvensiz piksel oranı ya da None, süre ms)
+    """
+    t0 = time.perf_counter()
+    sonuc = inis_noktasi_sec(tahmin, min_yaricap_orani=min_yaricap_orani)
+    sure = (time.perf_counter() - t0) * 1000
+    if sonuc is None:
+        return False, None, sure
+    r = min_yaricap_orani * min(gt.shape)
+    yy, xx = np.ogrid[:gt.shape[0], :gt.shape[1]]
+    daire = (yy - sonuc.y) ** 2 + (xx - sonuc.x) ** 2 <= r * r
+    etiketli = daire & (gt != 255)
+    if not etiketli.any():
+        return True, None, sure
+    guvensiz = etiketli & ~np.isin(gt, guvenli)
+    return True, float(guvensiz.sum() / etiketli.sum()), sure
 
 
 def guvenlik_oku(yol, siniflar):
@@ -114,6 +170,8 @@ def main():
         siniflar = [s.strip() for s in f if s.strip()]
     n = len(siniflar)
     guvenli = guvenlik_oku(args.guvenlik, siniflar)
+    if cv2 is None:
+        uyari("OpenCV (cv2) yok: ön işleme PIL ile yapılacak, iniş noktası metrikleri hesaplanmayacak")
 
     resimler = sorted(glob.glob(os.path.join(args.test_seti, "goruntuler", "*.jpg")) +
                       glob.glob(os.path.join(args.test_seti, "goruntuler", "*.png")))
@@ -133,11 +191,12 @@ def main():
         if not args.cpu and "TIDLExecutionProvider" not in kullanilan:
             uyari("TIDLExecutionProvider etkin değil; model hızlandırıcıda çalışmıyor olabilir")
 
-        x0 = on_isle(resimler[0])
+        x0 = on_isle(goruntu_oku(resimler[0]))
         for _ in range(args.isinma):
             sess.run(None, {giris: x0})
 
         sureler, atlanan = [], 0
+        inis_bulunan, inis_oranlari, inis_sureler = 0, [], []
         k = np.zeros((n, n), dtype=np.int64)
         for yol in resimler:
             ad = os.path.splitext(os.path.basename(yol))[0]
@@ -146,7 +205,7 @@ def main():
                 uyari("maske yok, atlandı:", ad)
                 atlanan += 1
                 continue
-            x = on_isle(yol)
+            x = on_isle(goruntu_oku(yol))
             t0 = time.perf_counter()
             cikis = sess.run(None, {giris: x})[0]
             sureler.append((time.perf_counter() - t0) * 1000)
@@ -155,6 +214,13 @@ def main():
             gt = np.array(Image.open(maske_yolu))
             tahmin = np.array(Image.fromarray(tahmin).resize((gt.shape[1], gt.shape[0]), Image.NEAREST))
             Image.fromarray(tahmin).save(os.path.join(args.cikti, "tahminler", ad + ".png"))
+
+            if guvenli is not None and cv2 is not None:
+                bulundu, oran, sure = inis_denetle(tahmin, gt, guvenli)
+                inis_bulunan += bulundu
+                inis_sureler.append(sure)
+                if oran is not None:
+                    inis_oranlari.append(oran)
 
             gecerli = (gt != 255) & (gt < n)
             k += np.bincount(
@@ -168,6 +234,12 @@ def main():
     ek = {"iou_" + ad: round(v, 4) for ad, v in iou.items()}
     if guvenli is not None:
         ek.update({a: round(v, 4) for a, v in guvenlik_metrikleri(k, guvenli).items()})
+    if inis_sureler:
+        ek["inis_noktasi_bulunan_orani"] = round(inis_bulunan / len(sureler), 4)
+        if inis_oranlari:
+            ek["inis_dairesi_tamamen_guvenli_orani"] = round(float(np.mean(np.array(inis_oranlari) == 0)), 4)
+            ek["inis_dairesi_guvensiz_piksel_orani_ort"] = round(float(np.mean(inis_oranlari)), 4)
+        ek["inis_sure_ms_medyan"] = round(float(np.median(inis_sureler)), 2)
 
     sonuc = {
         "metrik_adi": "mIoU",

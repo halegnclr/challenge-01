@@ -1,22 +1,33 @@
-# T3 iniş alanı segmentasyonu - ModelMaker ayar dosyası (ilk uçtan uca deneme)
+# GemVision iniş alanı segmentasyonu - ModelMaker ayar dosyası (repodaki model bununla eğitildi)
+# 150 epoch, cosine öğrenme oranı planı. Cosine, ModelMaker ayar dosyasından verilemediği için
+# eğitim komutuna ortam değişkeniyle eklenir (edgeai_tensorlab.patch, bkz. training/README.md):
+#   EGITIM_EK_ARGS="--scheduler cosine" ./run_modelmaker.sh AM67A <bu dosya>
+# Burada yazılmayan değerler ModelMaker'ın bu model için varsayılanlarıdır ve eğitimde şöyleydi:
+#   batch_size 8, learning_rate 0.001, weight_decay 0.0001, warmup_epochs 1, giriş 512x512.
+#
+# Not: dataset.enable False -> ModelMaker veriyi YENİDEN BÖLMEZ; projedeki
+# dataset/annotations/instances_train.json ve instances_val.json (donustur_tugraz.py çıktısı,
+# 318 eğitim / 82 doğrulama) aynen kullanılır. İlk çalıştırmada veriyi projeye almak için
+# enable: True yapın ya da donustur_tugraz.py çıktısını
+# edgeai-modelmaker/data/projects/drone_landing/dataset/ altına kopyalayın.
 common:
     target_module: 'vision'
     task_type: 'segmentation'
     target_device: 'AM67A'          # T3 Gemstone O1'deki işlemci
-    run_name: '{date-time}/{model_name}'
+    run_name: '{date-time}_e150_cos/{model_name}'
 
 dataset:
-    enable: True
+    enable: False
     dataset_name: drone_landing
-    # İçinde images/ ve annotations/instances.json olan klasör (WSL içindeki kopya)
+    # İçinde images/ ve annotations/ olan klasör (donustur_tugraz.py --cikti)
     input_data_path: '/home/kullanici/data/tugraz_coco'
 
 training:
     enable: True
     model_name: 'deeplabv3plus_mobilenetv2_tv_edgeailite'
-    # Bizim 255 (yok say) piksellerimiz ayrı bir "arka plan" sınıfı olarak öğrenilmesin
+    # 255 (yok say) pikselleri ayrı bir "arka plan" sınıfı olarak öğrenilmesin
     with_background_class: False
-    training_epochs: 3              # sadece boru hattı denemesi; gerçek eğitimde artıracağız
+    training_epochs: 150
     num_gpus: 1
 
 compilation:

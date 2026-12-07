@@ -1,0 +1,128 @@
+diff --git a/edgeai-benchmark/edgeai_benchmark/datasets/modelmaker_datasets.py b/edgeai-benchmark/edgeai_benchmark/datasets/modelmaker_datasets.py
+index 47659641b3..dca89c31f0 100644
+--- a/edgeai-benchmark/edgeai_benchmark/datasets/modelmaker_datasets.py
++++ b/edgeai-benchmark/edgeai_benchmark/datasets/modelmaker_datasets.py
+@@ -189,6 +189,7 @@ class ModelMakerClassificationDataset(DatasetBase):
+ class ModelMakerSegmentationDataset(DatasetBase):
+     def __init__(self, num_classes=None, download=False, num_frames=None, with_background_class=True, name="modelmaker_seg", min_object_size=0, **kwargs):
+         super().__init__(num_classes=num_classes, num_frames=num_frames, name=name, **kwargs)
++        self.min_object_size = min_object_size
+         self.force_download = True if download == 'always' else False
+         self.with_background_class = with_background_class
+         assert 'path' in self.kwargs and 'split' in self.kwargs, 'kwargs must have path and split'
+diff --git a/edgeai-modelmaker/edgeai_modelmaker/ai_modules/vision/training/edgeai_tensorvision/segmentation.py b/edgeai-modelmaker/edgeai_modelmaker/ai_modules/vision/training/edgeai_tensorvision/segmentation.py
+index 57e9f4f6b8..ec9ee1731b 100644
+--- a/edgeai-modelmaker/edgeai_modelmaker/ai_modules/vision/training/edgeai_tensorvision/segmentation.py
++++ b/edgeai-modelmaker/edgeai_modelmaker/ai_modules/vision/training/edgeai_tensorvision/segmentation.py
+@@ -309,6 +309,8 @@ class ModelTraining:
+             argv += ['--gpus', f'{" ".join([str(gpu) for gpu in gpus])}']
+         #
+ 
++        # [GemVision] EGITIM_EK_ARGS ortam degiskeni ile ek egitim argumanlari (or. --scheduler cosine)
++        argv += os.environ.get('EGITIM_EK_ARGS', '').split()
+         run_script = os.path.join(edgeai_tensorvision_path, 'references', 'pixel2pixel', 'train_segmentation_main.py')
+         run_args = [str(arg) for arg in argv]
+         run_command = ['python3', run_script] + run_args
+diff --git a/edgeai-tensorvision/edgeai_tensorvision/xengine/train_pixel2pixel.py b/edgeai-tensorvision/edgeai_tensorvision/xengine/train_pixel2pixel.py
+index d4dca8f50a..a0e0b63b9c 100644
+--- a/edgeai-tensorvision/edgeai_tensorvision/xengine/train_pixel2pixel.py
++++ b/edgeai-tensorvision/edgeai_tensorvision/xengine/train_pixel2pixel.py
+@@ -355,6 +355,11 @@ def main(args):
+         if not isinstance(args.model_config.output_channels,(list,tuple)):
+             args.model_config.output_channels = [args.model_config.output_channels]
+ 
++    # [GemVision] SINIF_AGIRLIK="w0,w1,..." ortam degiskeni ile sinif agirliklari
++    if os.environ.get('SINIF_AGIRLIK'):
++        args.class_weights = [[float(v) for v in os.environ['SINIF_AGIRLIK'].split(',')]]
++        print('=> SINIF_AGIRLIK kullaniliyor: {}'.format(args.class_weights))
++    #
+     if (args.class_weights is None) and ('class_weights' in dir(train_dataset)):
+         args.class_weights = train_dataset.class_weights()
+         if not isinstance(args.class_weights, (list,tuple)):
+@@ -1210,6 +1215,28 @@ def get_dataset_sampler(dataset_object, epoch_size):
+     return dataset_sampler
+ 
+ 
++# [GemVision] Ek veri cogaltma (COGALTMA=1 ortam degiskeni ile acilir). Drone goruntusu yukaridan
++# cekildigi icin 90 derece donme anlamli; parlaklik/kontrast/renk kaymasi isik farklarina karsi.
++class _RastgeleRot90(object):
++    def __call__(self, images, targets):
++        k = np.random.randint(4)
++        if k:
++            images = [np.ascontiguousarray(np.rot90(i, k)) for i in images]
++            targets = [np.ascontiguousarray(np.rot90(t, k)) for t in targets]
++        return images, targets
++
++
++class _RastgeleParlaklik(object):
++    # goruntu burada normalize edilmis durumda: (piksel-128)/64
++    def __call__(self, images, targets):
++        if np.random.random() < 0.8:
++            a = np.random.uniform(0.75, 1.25)
++            b = np.random.uniform(-0.4, 0.4)
++            c = np.random.uniform(-0.15, 0.15, 3).astype(np.float32)
++            images = [(i * a + b + c).astype(np.float32) for i in images]
++        return images, targets
++
++
+ def get_train_transform(args):
+     # image normalization can be at the beginning of transforms or at the end
+     image_mean = np.array(args.image_mean, dtype=np.float32)
+@@ -1232,6 +1259,8 @@ def get_train_transform(args):
+         image_transforms.RandomScaleCrop(args.rand_resize, scale_range=args.rand_scale, is_flow=args.is_flow, interpolation=args.interpolation),
+         image_transforms.RandomHorizontalFlip(is_flow=args.is_flow),
+         image_transforms.RandomCrop(args.rand_crop),
++        _RastgeleRot90() if os.environ.get('COGALTMA') else None,
++        _RastgeleParlaklik() if os.environ.get('COGALTMA') else None,
+         color_2_gray,
+         image_train_output_scaling,
+         image_postnorm,
+diff --git a/edgeai-tensorvision/edgeai_tensorvision/xvision/losses/segmentation_loss.py b/edgeai-tensorvision/edgeai_tensorvision/xvision/losses/segmentation_loss.py
+index 9153f92995..7e38e87500 100644
+--- a/edgeai-tensorvision/edgeai_tensorvision/xvision/losses/segmentation_loss.py
++++ b/edgeai-tensorvision/edgeai_tensorvision/xvision/losses/segmentation_loss.py
+@@ -33,6 +33,7 @@ from torch.autograd import Variable
+ import torch.nn.functional as F
+ 
+ import numpy as np
++import os, math
+ import torch
+ from .loss_utils import *
+ from edgeai_torchmodelopt import xnn
+@@ -69,6 +70,26 @@ def cross_entropy2d(input, target, weight=None, ignore_index=None, size_average=
+     return loss
+ 
+ 
++# [GemVision] OHEM: Online Hard Example Mining (OHEM=1 ortam degiskeni ile acilir).
++# Dogru sinif olasiligi OHEM_ESIK (vars. 0.7) altinda kalan "zor" pikseller ogrenilir;
++# en az OHEM_ORAN (vars. 0.25) kadar piksel her zaman tutulur (en zorlar).
++def ohem_loss(input, target, ignore_index=255):
++    t = target.long()
++    if t.dim() == 4:
++        t = t[:, 0]
++    # gecersiz etiketler (or. negatif veya sinif sayisindan buyuk) yok sayilir
++    t = torch.where((t < 0) | (t >= input.shape[1]), torch.full_like(t, ignore_index), t)
++    pix = F.cross_entropy(input.float(), t, ignore_index=ignore_index, reduction='none').view(-1)
++    pix = pix[t.reshape(-1) != ignore_index]
++    if pix.numel() == 0:
++        return input.sum() * 0.0
++    esik = -math.log(float(os.environ.get('OHEM_ESIK', '0.7')))
++    en_az = max(int(pix.numel() * float(os.environ.get('OHEM_ORAN', '0.25'))), 1)
++    srt, _ = torch.sort(pix, descending=True)
++    k = max(int((srt > esik).sum().item()), en_az)
++    return srt[:k].mean()
++
++
+ class SegmentationLoss(torch.nn.Module):
+     def __init__(self, *args, ignore_index = 255, weight=None, enable_fp16=False, **kwargs):
+         super().__init__()
+@@ -83,6 +104,9 @@ class SegmentationLoss(torch.nn.Module):
+     #
+     @xnn.utils.auto_fp16
+     def forward(self, input_img, input, target):
++        if os.environ.get('OHEM'):
++            return ohem_loss(input, target, self.ignore_index)
++        #
+         weight = self.weight if (self.weight is not None and np.random.random() < 0.20) else None
+         loss = cross_entropy2d(input, target, weight, ignore_index=self.ignore_index)
+         return loss

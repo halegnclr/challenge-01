@@ -46,21 +46,10 @@ import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from inis_noktasi import inis_noktasi_sec, ciz  # noqa: E402
-from degerlendir import paketi_hazirla, oturum_ac  # noqa: E402
+from degerlendir import GIRIS, on_isle, paketi_hazirla, oturum_ac  # noqa: E402
 
-GIRIS = 512                      # modelin giriş boyutu (param.yaml: 512x512)
 GORUNTU_UZANTILARI = (".jpg", ".jpeg", ".png", ".bmp")
 ISINMA_KARE = 10                 # özetteki istatistiklere katılmayan ilk kareler
-
-
-def on_isle(kare_bgr):
-    """BGR kare -> (1, 3, 512, 512) uint8, RGB. param.yaml ile aynı (cv2, INTER_LINEAR).
-
-    Önce küçültüp sonra renk çeviriyoruz: aynı sonuç, daha az iş.
-    """
-    x = cv2.resize(kare_bgr, (GIRIS, GIRIS), interpolation=cv2.INTER_LINEAR)
-    x = cv2.cvtColor(x, cv2.COLOR_BGR2RGB)
-    return np.ascontiguousarray(x.transpose(2, 0, 1)[None])
 
 
 # ---------------------------------------------------------------------------
