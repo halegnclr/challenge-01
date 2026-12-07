@@ -2,3 +2,9 @@
 # Sürümü kartta `apt-cache policy paket` komutuyla görebilirsiniz. Gerekmiyorsa dosyayı boş bırakın.
 # Örnek:
 # zbar-tools=0.23.92-4build2
+
+# TODO (GemVision): Kartta şu komutlarla Pillow ve OpenCV'nin kurulu olup olmadığını ve sürümlerini bakın:
+#   python3 -c "import PIL, cv2, numpy; print(PIL.__version__, cv2.__version__, numpy.__version__)"
+#   apt-cache policy python3-pil python3-opencv
+# Kurulu değilse ve apt ile kuracaksak buraya "paket=sürüm" olarak yazın, ör.:
+# python3-pil=<apt-cache policy'deki Installed/Candidate sürümü>

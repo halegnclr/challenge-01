@@ -1,6 +1,9 @@
 # test-seti/
 
-Jüri Heyeti'nin modeli test etmesi için gereken test verisini bu klasöre koyun (şartname md. 5). Görev türünüze uyan biçim için [Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats) sayfasına bakın; bu klasör, oradaki `test-seti/` kök klasörüne karşılık gelir.
+Jüri Heyeti'nin modeli test etmesi için test verisi ([Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats), semantik segmentasyon).
 
-- Eğitimde kullandığınız veriyi buraya koymayın. Demo videosunda, test verisinin modelin başarımında avantaj yaratmadığı gösterilmelidir (şartname md. 5).
-- Test verisi kişisel veri ya da kişiyi tanımlayabilecek bilgi içermemelidir (şartname md. 8).
+- `siniflar.txt`: 6 sınıf, maske değerleriyle aynı sırada (0 düz zemin ... 5 canlı/araç).
+- `goruntuler/`: drone görüntüleri (`ornek_001.jpg`, ...). TODO
+- `maskeler/`: aynı adlı tek kanallı 8-bit PNG maskeler; piksel değeri sınıf numarası, 255 yok sayılır. TODO
+
+Bu görüntüler eğitimde kullanılmamıştır ve TU Graz veri setinden değildir. TODO: kaynağını ve nasıl etiketlendiğini yazın.
