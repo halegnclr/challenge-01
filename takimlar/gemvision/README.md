@@ -122,7 +122,7 @@ Claude (Anthropic): ortam kurulumundaki hataların ayıklanması, veri dönüşt
 
 - **Takım:** GemVision
 - **Takım Kaptanı:** halegnclr
-- **Üyeler:** [GitHub kullanıcı adları]
+- **Üyeler:** hadiceerdil, IkbalMeryemKaya 
 - **Danışman:** yok
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
