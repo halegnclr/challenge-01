@@ -1,3 +1,5 @@
 # docs/
 
-Düzenek fotoğraflarını (ör. `duzenek.jpg`), bağlantı şemalarını ve README'de kullandığınız diğer görselleri bu klasöre koyun. Repoda kişisel veri ya da kişiyi tanımlayabilecek bilgi bulunmamalıdır (şartname md. 8); görüntülerdeki yüz, plaka gibi bilgileri anonimleştirin.
+README'de kullanılan görseller.
+
+- `duzenek.jpg`: Kart ve kamera düzeneğinin fotoğrafı. TODO: ekleyin (yüz, plaka gibi bilgiler görünmemeli).

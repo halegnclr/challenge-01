@@ -3,3 +3,9 @@
 # Örnek:
 # numpy==1.26.4
 # opencv-python-headless==4.10.0.84
+
+# TODO (GemVision): Kodumuz numpy, Pillow (PIL), OpenCV (cv2) ve onnxruntime kullanıyor.
+# onnxruntime (TIDL'li sürüm) kartta hazır gelir, buraya YAZMAYIN (TIDL desteği bozulur).
+# Kartta `python3 -c "import cv2, PIL"` hata verirse eksik olanı sürümüyle buraya ekleyin, ör.:
+# opencv-python-headless==4.10.0.84
+# pillow==10.4.0

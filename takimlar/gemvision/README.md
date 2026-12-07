@@ -59,12 +59,35 @@ sudo python3 olcum/calistir.py --takim gemvision
 - **Model dosyaları:** `model/model/model_best.onnx`, `model/artifacts/` (TIDL), `model/param.yaml`
 - **Görev türü:** Semantik segmentasyon (6 sınıf)
 - **Başarım metriği ve gerekçesi:** mIoU (sınıflar üzerinden ortalama kesişim/birleşim). İniş güvenliği için az görülen ama kritik sınıfların (su, canlı/araç) da iyi bulunması gerekir; piksel doğruluğu büyük alanlı sınıflara (zemin, çim) ağırlık verdiği için yanıltıcı olur, mIoU her sınıfa eşit ağırlık verir. Ek olarak 8-bit nicemlemenin (quantization) getirdiği doğruluk kaybını, aynı modelin bilgisayardaki (float) ve kartta/TIDL öykünmesindeki mIoU farkıyla raporluyoruz.
-- **Eğitim verisi:** TU Graz Semantic Drone Dataset: 400 adet yüksek çözünürlüklü, nadir (tepeden) çekilmiş drone görüntüsü, piksel düzeyinde 24 sınıf etiketli. Bu 24 sınıfı yukarıdaki 6 sınıfa biz eşledik (`src/donustur_tugraz.py`, COCO biçimine dönüştürme). Kendi eğitim/doğrulama ayrımımızı yaptık: 318 eğitim, 82 doğrulama görüntüsü. Veri seti lisansı gereği yeniden dağıtılamadığı için repoya konmamıştır (lisans aşağıda).
+- **Eğitim verisi:** TU Graz Semantic Drone Dataset: 400 adet yüksek çözünürlüklü, nadir (tepeden) çekilmiş drone görüntüsü, piksel düzeyinde 24 sınıf etiketli (her görüntü için sınıf numaralı PNG maske). Bu 24 sınıfı yukarıdaki 6 sınıfa biz eşledik (`training/donustur_tugraz.py`, COCO biçimine dönüştürme). Kendi eğitim/doğrulama ayrımımızı yaptık: 318 eğitim, 82 doğrulama görüntüsü. Veri seti lisansı gereği yeniden dağıtılamadığı için repoya konmamıştır (lisans aşağıda).
 - **Test verisi:** TODO. Not: TU Graz verisi lisansı gereği `test-seti/` içine konamayabilir; test için kendi çektiğimiz ya da yeniden dağıtıma izin veren lisanslı drone görüntüleri ve maskeleri kullanılmalı. Biçim: [Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats). Eğitim verisinden nasıl ayrıldığını burada belirtin.
-- **Eğitim süreci:** T3/TI edgeai-tensorlab ModelMaker ile, Windows + WSL2 Ubuntu 22.04 üzerinde NVIDIA GPU'da eğitildi (kurulum ayrıntıları `docs/kurulum_notlari.md`). 150 epoch, cosine öğrenme oranı planı, ImageNet ön eğitimli MobileNetV2 omurgasından ince ayar. Ayar dosyası: `src/config_segmentation_drone.yaml`. TODO: eğitim süresi, batch size, öğrenme oranı; betikleri `training/` altına taşıyın.
-- **Hızlandırıcıya derleme:** ModelMaker'ın derleme adımı (TIDL, 8-bit, kalibrasyon görüntüleri eğitim kümesinden). Kartın SDK'sı 11_00_00 olduğu için TIDL araçlarının **11_00_06_00** sürümü kullanıldı; 11_00_08 ile derlenen artifacts kartta çalışmadı. Yeniden derleme betiği: `src/derle_kart11.py`.
+- **Eğitim süreci:** T3/TI edgeai-tensorlab ModelMaker ile, Windows + WSL2 Ubuntu 22.04 üzerinde NVIDIA GPU'da eğitildi. 150 epoch, cosine öğrenme oranı planı, ImageNet ön eğitimli MobileNetV2 omurgasından ince ayar. Ayar dosyası: `training/config_segmentation_drone.yaml`. TODO: eğitim süresi, batch size, öğrenme oranı.
+- **Hızlandırıcıya derleme:** ModelMaker'ın derleme adımı (TIDL, 8-bit, kalibrasyon görüntüleri eğitim kümesinden). Kartın SDK'sı 11_00_00 olduğu için TIDL araçlarının **11_00_06_00** sürümü kullanıldı; 11_00_08 ile derlenen artifacts kartta çalışmadı. Yeniden derleme betiği: `training/derle_kart11.py`.
 - **Hızlandırıcıda / CPU'da çalışan kısım:** Modelin tüm katmanları (124/124 düğüm) C7x/MMA hızlandırıcısında çalışır; CPU'da yalnızca görüntü okuma, 512×512'ye yeniden boyutlandırma ve çıktı maskesini kaydetme gibi ön/son işlemler kalır. (124/124 ölçümü 3 epoch'luk ilk modelde yapıldı; mimari aynı olduğundan 150 epoch'luk modelde de aynı olması beklenir. TODO: kartta doğrulayın.)
 - **Hazır model kullanıldıysa:** TI edgeai-tensorlab model zoo'daki `deeplabv3plus_mobilenetv2_tv_edgeailite` mimarisi, ImageNet ön eğitimli omurgadan başlanarak kendi verimizle eğitildi (lisanslar aşağıda).
+
+## İniş noktası seçimi
+
+Segmentasyon maskesinden drone'un inebileceği en güvenli noktayı `src/inis_noktasi.py` seçer (yalnızca numpy + OpenCV, kartta CPU'da çalışır):
+
+1. Düz zemin (0) ve çim (1) güvenli, diğer her şey (bitki örtüsü, su, yapı, canlı/araç, bilinmeyen) tehlike sayılır. Görüntü kenarı da tehlikedir, çünkü ötesi görünmez.
+2. Her piksel için en yakın tehlikeye uzaklık (OpenCV `distanceTransform`) hesaplanır. Daha riskli sınıflardan ek pay istenir (kısa kenara oranla): canlı/araç %8, yapı/engel %3, su %2.
+3. Bu boşluğun en büyük olduğu nokta seçilir; merkeze yakın noktalar hafifçe tercih edilir. Boşluk, en küçük güvenli yarıçaptan (varsayılan kısa kenarın %6'sı; irtifa biliniyorsa `metreden_piksele()` ile hesaplanır) küçükse "güvenli nokta yok" denir.
+4. Videoda nokta kareden kareye zıplamasın diye önceki karenin noktası, hâlâ yeterince iyiyse korunur.
+
+```python
+from inis_noktasi import inis_noktasi_sec, ciz
+sonuc = inis_noktasi_sec(maske, onceki=onceki_sonuc)   # maske: (H, W) sınıf numaraları
+# sonuc: InisNoktasi(x, y, yaricap, skor) ya da None. skor = yaricap / min_yaricap
+goruntu_ciz = ciz(goruntu_bgr, maske, sonuc)            # demo videosu için çizim
+```
+
+```bash
+# Maske klasörü üzerinde deneme ve süre ölçümü
+python3 src/inis_noktasi.py --maskeler cikti/ --goruntuler <jpg klasörü> --cikti inis_cikti/
+```
+
+Süre (512×512 maske, doğrulama kümesinin 80 maskesi, PC'de tek çekirdek): medyan **1,1 ms**, p95 1,5 ms. Tam çözünürlükte hesaplatınca (`--isleme-boyutu 0`) medyan 4,6 ms. TODO: kartta ölçün (`python3 src/inis_noktasi.py --maskeler cikti/`).
 
 ## Sonuçlar
 
