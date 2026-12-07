@@ -46,11 +46,28 @@ sudo su
 source /opt/t3-edgeai-env
 python3 src/kartta_dene.py --paket model --goruntuler <jpg klasörü> --cikti cikti/
 # Yalnız CPU ile karşılaştırma için sona --cpu ekleyin.
-# TODO: canlı kamera ile çalışan uygulama komutu
+
+# Canlı uygulama: kamera -> segmentasyon -> iniş noktası, çizim ve FPS
+# (/dev/video2 örnektir; kamerayı `v4l2-ctl --list-devices` ile bulun)
+python3 src/canli.py --kaynak /dev/video2              # canli_cikti/canli.mp4 + ozet.json kaydeder
+python3 src/canli.py --kaynak /dev/video2 --goster     # ekran bağlıysa pencerede de gösterir
+python3 src/canli.py --kaynak ornek.mp4                # kamerasız deneme: video dosyası ya da görüntü klasörü
+# Durdurmak için q ya da Ctrl+C (model işini bitirip düzgün kapanır; kill -9 kullanmayın).
 
 # test-seti/ ile değerlendirme (repo kök dizininden; degerlendir.sh'ı çalıştırır)
 sudo python3 olcum/calistir.py --takim gemvision
 ```
+
+## Canlı uygulama (`src/canli.py`)
+
+Kameradan (USB / V4L2 ya da `--gst` ile GStreamer boru hattı) gelen her kare:
+
+1. 512×512'ye `cv2.resize` (INTER_LINEAR) ile küçültülür ve RGB'ye çevrilir (`model/param.yaml` ile aynı ön işleme),
+2. C7x/MMA hızlandırıcısında TIDL ile segmente edilir,
+3. maske görüntünün en-boy oranına geri getirilip `src/inis_noktasi.py` ile iniş noktası seçilir (önceki karenin noktası korunarak, zıplamasın diye),
+4. renkli maske, iniş dairesi, FPS ve gecikme görüntünün üstüne çizilip ekrana verilir / `canli_cikti/canli.mp4` olarak kaydedilir.
+
+Okuma, model, iniş noktası ve çizim/kayıt ayrı iş parçacıklarında çalışır; böylece model C7x'te çalışırken CPU diğer kareleri hazırlar ve uçtan uca hız model süresine yaklaşır. Canlı kamerada yalnızca en son kare işlenir, gecikme birikmez. Çıkışta `canli_cikti/ozet.json` uçtan uca FPS'i ve her aşamanın süresini (ortalama, medyan, p95) verir. TODO: kartta USB kamerayla ölçülen uçtan uca FPS'i buraya yazın.
 
 ## Model
 
