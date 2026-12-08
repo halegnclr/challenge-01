@@ -6,4 +6,4 @@
 
 # GemVision: pip ile ek paket gerekmiyor (2026-12-08'de referans kartta denendi).
 # numpy ve onnxruntime (TIDL'li sürüm) kartta hazır gelir; onnxruntime'ı buraya YAZMAYIN, TIDL desteği bozulur.
-# Pillow ve OpenCV, pip yerine sistem paketi olarak apt.txt'de sürümleriyle yazılıdır.
+# OpenCV, pip yerine sistem paketi olarak apt.txt'de sürümüyle yazılıdır (referans kartta hazır gelir). Pillow gerekmez.

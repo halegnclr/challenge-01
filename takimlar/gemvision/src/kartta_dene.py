@@ -27,11 +27,10 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image
 import onnxruntime as ort
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from degerlendir import on_isle as on_isle_kare, goruntu_oku  # noqa: E402
+from degerlendir import on_isle as on_isle_kare, goruntu_oku, maske_buyut, maske_oku, maske_kaydet  # noqa: E402
 
 GIRIS = 512          # modelin giriş boyutu (param.yaml: 512x512)
 SINIF_SAYISI = 6
@@ -114,14 +113,14 @@ def main():
         cikis = sess.run(None, {giris_adi: x})[0]
         sureler.append((time.perf_counter() - t0) * 1000)
 
-        maske = np.squeeze(cikis).astype(np.uint8)              # (512, 512) sınıf numaraları
+        maske = np.squeeze(cikis).astype(np.uint8)              # (128, 128) sınıf numaraları (son Resize modelden çıkarıldı)
         degerler.update(np.unique(maske).tolist())
-        maske_tam = np.array(Image.fromarray(maske).resize(boyut, Image.NEAREST))
+        maske_tam = maske_buyut(maske, boyut[0], boyut[1])
         ad = os.path.splitext(os.path.basename(yol))[0]
-        Image.fromarray(maske_tam).save(os.path.join(args.cikti, ad + ".png"))
+        maske_kaydet(maske_tam, os.path.join(args.cikti, ad + ".png"))
 
         if args.maskeler:
-            gt = np.array(Image.open(os.path.join(args.maskeler, ad + ".png")))
+            gt = maske_oku(os.path.join(args.maskeler, ad + ".png"))
             gecerli = gt != 255
             karisiklik += np.bincount(
                 gt[gecerli].astype(np.int64) * SINIF_SAYISI + np.clip(maske_tam[gecerli], 0, SINIF_SAYISI - 1),

@@ -212,6 +212,10 @@ def model_dongusu(sess, giris_adi, kaynak, sonuclar, dur):
         sonuclar.put(None)          # sonraki aşamaya "bitti" işareti
 
 
+# Maske büyütme: INTER_NEAREST_EXACT, degerlendir.py ile aynı (düz INTER_NEAREST yarım piksel kayar)
+EN_YAKIN = getattr(cv2, "INTER_NEAREST_EXACT", cv2.INTER_NEAREST)
+
+
 def gorunum_boyutu(kare, istenen_genislik):
     """Çizim / kayıt boyutu: en-boy oranı korunur, yükseklik çift sayı (video kodlayıcılar için)."""
     h, w = kare.shape[:2]
@@ -233,7 +237,7 @@ def inis_dongusu(girdi, cikti, dur, args):
                 break
             t0 = time.perf_counter()
             boyut = gorunum_boyutu(oge["kare"], args.gorunum_genislik)
-            oge["maske_g"] = cv2.resize(oge["maske"], boyut, interpolation=cv2.INTER_NEAREST)
+            oge["maske_g"] = cv2.resize(oge["maske"], boyut, interpolation=EN_YAKIN)
             oge["inis"] = inis_noktasi_sec(oge["maske_g"], min_yaricap_orani=args.min_yaricap_orani,
                                            onceki=onceki, isleme_boyutu=args.isleme_boyutu or None)
             onceki = oge["inis"]

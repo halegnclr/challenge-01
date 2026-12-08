@@ -22,16 +22,26 @@ import tempfile
 import time
 
 import numpy as np
-from PIL import Image
 import onnxruntime as ort
 
-# OpenCV kartta yoksa değerlendirme yine çalışsın: ön işleme PIL'e düşer, iniş metrikleri atlanır
+# Asıl yol OpenCV'dir (referans kartta hazır gelir). Pillow referans kartta kurulu gelmediği için
+# isteğe bağlıdır: yalnızca cv2 yoksa ya da maske paletli PNG ise kullanılır.
 try:
     import cv2
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from inis_noktasi import inis_noktasi_sec
 except ImportError:
     cv2 = None
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+if cv2 is None and Image is None:
+    raise SystemExit("HATA: OpenCV (cv2) ya da Pillow gerekli; ikisi de bulunamadı")
+
+# Maske büyütme: INTER_NEAREST_EXACT, Pillow'un NEAREST'i ile piksel piksel aynı sonucu verir
+# (düz INTER_NEAREST yarım piksel kayar).
+_EN_YAKIN = getattr(cv2, "INTER_NEAREST_EXACT", None) if cv2 is not None else None
 
 GIRIS = 512  # modelin giriş boyutu (512x512)
 
@@ -85,6 +95,33 @@ def on_isle(kare_bgr):
     x = cv2.resize(kare_bgr, (GIRIS, GIRIS), interpolation=cv2.INTER_LINEAR)
     x = cv2.cvtColor(x, cv2.COLOR_BGR2RGB)
     return np.ascontiguousarray(x.transpose(2, 0, 1)[None])
+
+
+def maske_buyut(maske, genislik, yukseklik):
+    """(h, w) sınıf maskesi -> (yukseklik, genislik), en yakın komşu."""
+    if _EN_YAKIN is not None:
+        return cv2.resize(maske, (genislik, yukseklik), interpolation=_EN_YAKIN)
+    if Image is not None:
+        return np.array(Image.fromarray(maske).resize((genislik, yukseklik), Image.NEAREST))
+    return cv2.resize(maske, (genislik, yukseklik), interpolation=cv2.INTER_NEAREST)
+
+
+def maske_oku(yol):
+    """Tek kanallı 8-bit PNG maske -> (H, W) uint8 sınıf numaraları."""
+    if cv2 is not None:
+        m = cv2.imread(yol, cv2.IMREAD_UNCHANGED)
+        if m is not None and m.ndim == 2:
+            return m
+    if Image is not None:   # paletli PNG gibi durumlar: Pillow indeksleri olduğu gibi verir
+        return np.array(Image.open(yol))
+    raise SystemExit("HATA: maske tek kanallı 8-bit PNG değil ya da okunamadı: " + yol)
+
+
+def maske_kaydet(maske, yol):
+    if cv2 is not None:
+        cv2.imwrite(yol, maske)
+    else:
+        Image.fromarray(maske).save(yol)
 
 
 def goruntu_oku(yol):
@@ -211,9 +248,9 @@ def main():
             sureler.append((time.perf_counter() - t0) * 1000)
 
             tahmin = np.squeeze(cikis).astype(np.uint8)
-            gt = np.array(Image.open(maske_yolu))
-            tahmin = np.array(Image.fromarray(tahmin).resize((gt.shape[1], gt.shape[0]), Image.NEAREST))
-            Image.fromarray(tahmin).save(os.path.join(args.cikti, "tahminler", ad + ".png"))
+            gt = maske_oku(maske_yolu)
+            tahmin = maske_buyut(tahmin, gt.shape[1], gt.shape[0])
+            maske_kaydet(tahmin, os.path.join(args.cikti, "tahminler", ad + ".png"))
 
             if guvenli is not None and cv2 is not None:
                 bulundu, oran, sure = inis_denetle(tahmin, gt, guvenli)

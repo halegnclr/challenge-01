@@ -4,7 +4,7 @@
 # zbar-tools=0.23.92-4build2
 
 # GemVision: 2026-12-08'de referans kartta (t3-gem-o1-edgeai 11.0, Ubuntu 22.04) ölçüldü.
-# Pillow kartta kurulu gelmedi; degerlendir.py ve kartta_dene.py için gerekli.
-python3-pil=9.0.1-1ubuntu0.7
+# Pillow kartta kurulu gelmediği için kod ona bağımlı değildir (her şey OpenCV ile yapılır);
+# bu yüzden apt.txt'de yoktur. Kuruluysa degerlendir.py yalnızca yedek olarak kullanır.
 # OpenCV kartta kurulu geldi (canli.py için şart); sürüm sabitlensin diye yazıldı.
 python3-opencv=4.5.4+dfsg-9ubuntu4
