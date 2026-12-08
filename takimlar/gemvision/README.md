@@ -64,7 +64,7 @@ Kameradan (USB / V4L2 ya da `--gst` ile GStreamer boru hattı) gelen her kare:
 3. maske görüntünün en-boy oranına geri getirilip `src/inis_noktasi.py` ile iniş noktası seçilir (önceki karenin noktası korunarak, zıplamasın diye),
 4. renkli maske, iniş dairesi, FPS ve gecikme görüntünün üstüne çizilip ekrana verilir / `canli_cikti/canli.mp4` olarak kaydedilir.
 
-Okuma, model, iniş noktası ve çizim/kayıt ayrı iş parçacıklarında çalışır; böylece model C7x'te çalışırken CPU diğer kareleri hazırlar ve uçtan uca hız model süresine yaklaşır. Canlı kamerada yalnızca en son kare işlenir, gecikme birikmez. Çıkışta `canli_cikti/ozet.json` uçtan uca FPS'i (kameradan okumadan çizimin bitmesine kadar) ve her aşamanın süresini (ortalama, medyan, p95) verir. Bilgisayarda ölçülen model dışı iş kare başına iniş noktası için yaklaşık 4 ms, çizim için yaklaşık 6 ms; bunlar modelle aynı anda çalıştığı için FPS'i model süresi belirler. Kartta USB kamerayla ölçülen uçtan uca hız: **26,6 FPS** (2026-12-08).
+Okuma, model, iniş noktası ve çizim/kayıt ayrı iş parçacıklarında çalışır; böylece model C7x'te çalışırken CPU diğer kareleri hazırlar ve uçtan uca hız model süresine yaklaşır. Canlı kamerada yalnızca en son kare işlenir, gecikme birikmez. Çıkışta `canli_cikti/ozet.json` uçtan uca FPS'i (kameradan okumadan çizimin bitmesine kadar) ve her aşamanın süresini (ortalama, medyan, p95) verir. Bilgisayarda ölçülen model dışı iş kare başına iniş noktası için yaklaşık 4 ms, çizim için yaklaşık 6 ms; bunlar modelle aynı anda çalıştığı için FPS'i model süresi belirler. Kartta ölçülen uçtan uca hız **26,6 FPS** (2026-12-08; kaynak kartla gelen 1280×768 test videosu `/opt/edgeai-test-data/videos/left-1280x768.h264`, görünüm 640×384; kare başına ortalama okuma 21 ms, ön işleme 16 ms, model 29 ms, iniş noktası 18 ms, çizim 31 ms, kare yakalamadan çizime gecikme ortalama 96 ms). TODO: USB kamerayla ölçün.
 
 ## Model
 
@@ -103,7 +103,7 @@ python3 src/inis_noktasi.py --maskeler cikti/ --goruntuler <jpg klasörü> --cik
 
 İniş noktası hem canlı uygulamada (`src/canli.py`) hem de test seti değerlendirmesinde (`src/degerlendir.py`) çalışır. Değerlendirmede her tahmin maskesinde seçilen noktanın çevresindeki güvenli daire gerçek maskeyle denetlenir ve `sonuc.json`'a `inis_noktasi_bulunan_orani`, `inis_dairesi_tamamen_guvenli_orani` (dairede gerçekte hiç güvensiz piksel olmayan noktaların oranı) ve `inis_dairesi_guvensiz_piksel_orani_ort` yazılır.
 
-Süre (512×512 maske, doğrulama kümesinin 80 maskesi, PC'de tek çekirdek): medyan **1,1 ms**, p95 1,5 ms. Tam çözünürlükte hesaplatınca (`--isleme-boyutu 0`) medyan 4,6 ms. Kartta, canlı uygulamanın varsayılan ayarıyla (`--isleme-boyutu 128`) kare başına yaklaşık 8 ms (256 ile 28 ms).
+Süre (512×512 maske, doğrulama kümesinin 80 maskesi, PC'de tek çekirdek): medyan **1,1 ms**, p95 1,5 ms. Tam çözünürlükte hesaplatınca (`--isleme-boyutu 0`) medyan 4,6 ms. Kartta, canlı uygulamada (`--isleme-boyutu 128`, 640×384 görünüm) kare başına ortalama 18 ms; modelle aynı anda ayrı iş parçacığında çalıştığı için FPS'i düşürmez.
 
 ## Sonuçlar
 
@@ -116,13 +116,14 @@ Doğrulama kümesi (82 görüntü, eğitimde kullanılmadı) sonuçları; kart �
 | mIoU, PC TIDL öykünmesi (8-bit, son model) | %82,9 (kartla aynı) |
 | mIoU, PC (float, Resize çıkarılmadan önceki model) | %83,9 |
 | FPS (kartta, C7x, yalnız model süresi) | 38,5 |
-| Gecikme ortalama / p95 (ms) | 26,0 / 26 |
-| Canlı uygulama, uçtan uca (USB kamera, kartta) | 26,6 FPS |
-| İniş dairesi gerçekte tamamen güvenli (önceki model, öykünme) | %96,3 (82 görüntünün 79'u; nokta her görüntüde bulundu) |
+| Gecikme ortalama / p95 (ms) | 25,97 / 26,07 |
+| Canlı uygulama, uçtan uca (kartta, 1280×768 test videosu) | 26,6 FPS |
+| İniş dairesi gerçekte tamamen güvenli (kartta) | %96,3 (82 görüntünün 79'u; nokta her görüntüde bulundu) |
+| Güvensiz pikseli güvenli sanma oranı (kartta) | %10,1 |
 
 FPS ve gecikme `degerlendir.py`'de yalnızca model çalışma süresidir (ön işleme, iniş noktası ve kayıt hariç). Kamera dahil uçtan uca FPS `canli.py`'nin `ozet.json`'unda ayrıca raporlanır.
 
-**Hızlandırıcı ile yalnız CPU karşılaştırması (3 epoch'luk ilk model, kartta; TODO: son modelle yeniden ölçün):** Hızlandırıcıda 34,5 FPS, yalnız CPU'da 0,9 FPS; yaklaşık **38 kat** hızlanma. Aynı modelde mIoU hızlandırıcıda %50,3, CPU'da (float) %60,4 çıktı.
+**Hızlandırıcı ile yalnız CPU karşılaştırması (kartta, `kartta_dene.py`, aynı 20 doğrulama görüntüsü, 150 epoch model):** Hızlandırıcıda (son model, 8-bit) 35,8 FPS ve mIoU %81,6; yalnız CPU'da (aynı modelin Resize çıkarılmamış float hali) 0,9 FPS ve mIoU %82,4. Hızlandırıcı yaklaşık **40 kat** hızlı, doğruluk farkı 0,8 puan (8-bit nicemleme). Ara bir deneme olarak yalnız Resize katmanlarını CPU'da çalıştırmak 8,8 FPS ve %82,0 verdi; son Resize'ı çıkarmak hem hızı hem doğruluğu korudu.
 
 **Kart ile PC arasındaki fark ve çözümü:** İlk ölçümlerde kartta mIoU, aynı artifacts ile PC'deki TIDL öykünmesinden düşük çıktı. Araç sürümü (11_00_06 ve 11_00_00 aynı sonucu verdi) ve ön işleme (bütün betiklerde `param.yaml` ile aynı: cv2, INTER_LINEAR, RGB) neden değildi. Farkı, modelin sonundaki iki büyütme (Resize) katmanının birlikte C7x'te çalışması yaratıyordu (150 epoch modelde kart %78,8, PC yaklaşık %82). Son Resize katmanını çıkarıp sınıf kararını (ArgMax) 128×128'de almak farkı kapattı ve modeli hızlandırdı: kart ve PC artık aynı sonucu (%82,9) veriyor, model süresi ilk ölçümdeki 34,5 FPS'ten 38,5 FPS'e çıktı.
 
