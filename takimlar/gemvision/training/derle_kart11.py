@@ -23,8 +23,18 @@ Kullanım:
 artifacts/subgraph_0_tidl_net.bin dosyasının ilk 4 baytı "29 04 25 20" olmalı
 (kartın beklediği ağ sürümü 0x20250429):  xxd -l4 <çıkış>/artifacts/subgraph_0_tidl_net.bin
 
-NOPROTO=1 ortam değişkeniyle qparams kullanılmaz, kalibrasyon baştan yapılır (önerilmez:
-denemede doğruluk çok düştü).
+Ortam değişkenleri (isteğe bağlı):
+  NOPROTO=1   qparams.prototxt kullanılmaz, kalibrasyon baştan yapılır. ONNX grafiği
+              değiştirildiyse (ör. son_resize_cikar.py) prototxt artık uymaz, bu gerekir.
+              Grafik değişmeden NOPROTO denemesinde kartta mIoU 78.8 kaldı (2026-12-08).
+  DENY=<tip>  deny_list:layer_type, ör. DENY=Resize (o tipteki katmanlar ARM CPU'da çalışır)
+  DENYNAME=<ad>  deny_list:layer_name, ör. DENYNAME=/decoders.0/upsample2/Resize
+  BITS=16, QST=<n>  tensor_bits / quantization_scale_type (denendi, yarar görülmedi)
+
+model/ klasöründeki güncel paket (2026-12-08) şöyle üretildi:
+  python3 son_resize_cikar.py <paket>/model/model_best.onnx <yeni>/model/model_best.onnx
+  NOPROTO=1 python3 derle_kart11.py <yeni> <çıkış> $TIDL_TOOLS_PATH
+(<yeni>: eski paketin kopyası; config.yaml, param.yaml, dataset.yaml burada da bulunur.)
 """
 import argparse
 import json
@@ -51,14 +61,16 @@ for f in ["config.yaml", "param.yaml", "dataset.yaml"]:
     shutil.copy(f"{W}/{f}", OUT)
 onnx = OUT + "/model/model_best.onnx"
 shutil.copy(f"{W}/model/model_best.onnx", onnx)
-proto_src = f"{W}/model/model_best_qparams.prototxt"
-shutil.copy(proto_src, OUT + "/model/model_best_qparams.prototxt")
-proto = "/tmp/qparams_kopya.prototxt"; shutil.copy(proto_src, proto)
 use_proto = os.environ.get("NOPROTO") is None
+if use_proto:
+    proto_src = f"{W}/model/model_best_qparams.prototxt"
+    shutil.copy(proto_src, OUT + "/model/model_best_qparams.prototxt")
+    proto = "/tmp/qparams_kopya.prototxt"; shutil.copy(proto_src, proto)
 # ModelMaker'ın derleme ayarlarıyla aynı (param.yaml -> runtime_options)
 opt = {
  "platform": "J7", "tidl_tools_path": TOOLS, "artifacts_folder": OUT + "/artifacts",
- "tensor_bits": 8, "import": "yes", "advanced_options:quantization_scale_type": 4,
+ "tensor_bits": int(os.environ.get("BITS", 8)), "import": "yes",
+ "advanced_options:quantization_scale_type": int(os.environ.get("QST", 4)),
  "accuracy_level": 1, "debug_level": 0, "inference_mode": 0,
  "advanced_options:high_resolution_optimization": 0, "advanced_options:pre_batchnorm_fold": 1,
  "advanced_options:calibration_frames": args.kalibrasyon, "advanced_options:calibration_iterations": 8,
@@ -67,7 +79,9 @@ opt = {
  "ti_internal_nc_flag": 83886080,
 }
 if use_proto: opt["advanced_options:quant_params_proto_path"] = proto
-print("proto:", use_proto, "tools:", TOOLS)
+if os.environ.get("DENY"): opt["deny_list:layer_type"] = os.environ["DENY"]
+if os.environ.get("DENYNAME"): opt["deny_list:layer_name"] = os.environ["DENYNAME"]
+print("proto:", use_proto, "tools:", TOOLS, "deny:", opt.get("deny_list:layer_type"), opt.get("deny_list:layer_name"))
 names = [i["file_name"] for i in json.load(open(D + "/annotations/instances_train.json"))["images"]][:args.kalibrasyon]
 sess = ort.InferenceSession(onnx, providers=["TIDLCompilationProvider", "CPUExecutionProvider"], provider_options=[opt, {}])
 ad = sess.get_inputs()[0].name

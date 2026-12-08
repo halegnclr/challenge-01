@@ -3,8 +3,8 @@
 # Örnek:
 # zbar-tools=0.23.92-4build2
 
-# TODO (GemVision): Kartta şu komutlarla Pillow ve OpenCV'nin kurulu olup olmadığını ve sürümlerini bakın:
-#   python3 -c "import PIL, cv2, numpy; print(PIL.__version__, cv2.__version__, numpy.__version__)"
-#   apt-cache policy python3-pil python3-opencv
-# Kurulu değilse ve apt ile kuracaksak buraya "paket=sürüm" olarak yazın, ör.:
-# python3-pil=<apt-cache policy'deki Installed/Candidate sürümü>
+# GemVision: 2026-12-08'de referans kartta (t3-gem-o1-edgeai 11.0, Ubuntu 22.04) ölçüldü.
+# Pillow kartta kurulu gelmedi; degerlendir.py ve kartta_dene.py için gerekli.
+python3-pil=9.0.1-1ubuntu0.7
+# OpenCV kartta kurulu geldi (canli.py için şart); sürüm sabitlensin diye yazıldı.
+python3-opencv=4.5.4+dfsg-9ubuntu4

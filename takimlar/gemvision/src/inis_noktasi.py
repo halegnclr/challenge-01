@@ -59,6 +59,10 @@ RENKLER = np.array([
     (0, 220, 255),     # 5 canlı + araç: sarı
 ], dtype=np.uint8)
 
+# Çizim için sınıf -> renk tablosu (cv2.LUT); 6 ve üstü (tanımsız) siyah
+_RENK_LUT = np.zeros((256, 1, 3), dtype=np.uint8)
+_RENK_LUT[:len(RENKLER), 0] = RENKLER
+
 # Piksel değeri -> güvenli mi? tablosu (0-255 tüm değerler için)
 _GUVENLI_LUT = np.zeros(256, dtype=bool)
 _GUVENLI_LUT[list(GUVENLI_SINIFLAR)] = True
@@ -195,8 +199,8 @@ def ciz(goruntu, maske, sonuc, saydamlik=0.45, min_yaricap=None):
     Dönüş   : (H, W, 3) BGR uint8.
     """
     h, w = maske.shape
-    renkli = RENKLER[np.clip(maske, 0, len(RENKLER) - 1)]
-    renkli[maske >= len(RENKLER)] = 0
+    m = np.ascontiguousarray(maske, dtype=np.uint8)
+    renkli = cv2.LUT(cv2.merge([m, m, m]), _RENK_LUT)   # numpy indekslemeden ~3 kat hızlı
     if goruntu is None:
         cikis = renkli.copy()
     else:
@@ -208,7 +212,7 @@ def ciz(goruntu, maske, sonuc, saydamlik=0.45, min_yaricap=None):
     yazi_olcek = min(h, w) / 700
     if sonuc is None:
         cv2.putText(cikis, "GUVENLI INIS NOKTASI YOK", (10, int(40 * yazi_olcek) + 10),
-                    cv2.FONT_HERSHEY_SIMPLEX, yazi_olcek * 1.2, (0, 0, 255), kalinlik, cv2.LINE_AA)
+                    cv2.FONT_HERSHEY_SIMPLEX, yazi_olcek * 1.2, (0, 0, 255), kalinlik, cv2.LINE_8)
         return cikis
 
     merkez = (int(sonuc.x), int(sonuc.y))
@@ -218,9 +222,9 @@ def ciz(goruntu, maske, sonuc, saydamlik=0.45, min_yaricap=None):
     cv2.drawMarker(cikis, merkez, (0, 255, 0), cv2.MARKER_CROSS, int(min(h, w) * 0.04), kalinlik)
     yazi = "INIS (%d, %d)  r=%.0f px  skor=%.2f" % (sonuc.x, sonuc.y, sonuc.yaricap, sonuc.skor)
     cv2.putText(cikis, yazi, (10, int(40 * yazi_olcek) + 10), cv2.FONT_HERSHEY_SIMPLEX,
-                yazi_olcek * 1.2, (0, 0, 0), kalinlik + 3, cv2.LINE_AA)
+                yazi_olcek * 1.2, (0, 0, 0), kalinlik + 3, cv2.LINE_8)
     cv2.putText(cikis, yazi, (10, int(40 * yazi_olcek) + 10), cv2.FONT_HERSHEY_SIMPLEX,
-                yazi_olcek * 1.2, (0, 255, 0), kalinlik, cv2.LINE_AA)
+                yazi_olcek * 1.2, (0, 255, 0), kalinlik, cv2.LINE_8)
     return cikis
 
 

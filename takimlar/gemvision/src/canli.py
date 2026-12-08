@@ -311,8 +311,8 @@ def fps_yazisi_ciz(goruntu, satirlar):
     adim = int(32 * olcek) + 6
     y = h - 10 - adim * (len(satirlar) - 1)
     for s in satirlar:
-        cv2.putText(goruntu, s, (10, y), cv2.FONT_HERSHEY_SIMPLEX, olcek, (0, 0, 0), kalinlik + 3, cv2.LINE_AA)
-        cv2.putText(goruntu, s, (10, y), cv2.FONT_HERSHEY_SIMPLEX, olcek, (255, 255, 255), kalinlik, cv2.LINE_AA)
+        cv2.putText(goruntu, s, (10, y), cv2.FONT_HERSHEY_SIMPLEX, olcek, (0, 0, 0), kalinlik + 3, cv2.LINE_8)   # LINE_AA kartta ~3 kat yavaş
+        cv2.putText(goruntu, s, (10, y), cv2.FONT_HERSHEY_SIMPLEX, olcek, (255, 255, 255), kalinlik, cv2.LINE_8)   # LINE_AA kartta ~3 kat yavaş
         y += adim
 
 
@@ -342,8 +342,8 @@ def main():
     ap.add_argument("--kare-sayisi", type=int, default=0, help="bu kadar kareden sonra dur (0 = sınırsız)")
     ap.add_argument("--sure", type=float, default=0, help="bu kadar saniye sonra dur (0 = sınırsız)")
     ap.add_argument("--min-yaricap-orani", type=float, default=0.06)
-    ap.add_argument("--isleme-boyutu", type=int, default=256,
-                    help="iniş noktası hesabında iç küçültme (kısa kenar); kartta yavaşsa 160 deneyin, 0 = kapalı")
+    ap.add_argument("--isleme-boyutu", type=int, default=128,
+                    help="iniş noktası hesabında iç küçültme (kısa kenar); kartta 256: 28 ms, 128: 8 ms (2026-12-08 ölçümü); 0 = kapalı")
     ap.add_argument("--isinma", type=int, default=3, help="kaynak açılmadan önce modelin boş çalıştırma sayısı")
     args = ap.parse_args()
 
