@@ -22,7 +22,6 @@ Uçta (kart üzerinde) çalışmanın gerekçesi: İniş kararı uçuş sırası
 
 - **Kart:** T3-GEM-O1
 - **Kamera:** TODO (kamera modeli ve bağlantı şekli: MIPI CSI / USB)
-- **Diğer:** TODO (varsa ekran, güç kaynağı, drone / sabit düzenek)
 
 ![Düzenek](docs/duzenek.jpg) <!-- TODO: docs/duzenek.jpg fotoğrafını ekleyin -->
 
@@ -153,7 +152,7 @@ Proje bu yarışma için geliştirilmiştir.
 
 ## Kullanılan yapay zekâ araçları
 
-Geliştirmede yapay zekâ asistanı olarak Claude (Anthropic) kullanıldı: ortam kurulumundaki hataların ayıklanması, veri dönüştürme, kartta deneme, değerlendirme ve canlı uygulama betiklerinin yazılmasına yardım, README taslağının hazırlanması. Model eğitimi, deneyler, kart üzerindeki ölçümler ve kararlar takım tarafından yapıldı.
+Geliştirmede yapay zekâ asistanı olarak Claude (Anthropic) kullanıldı: ortam kurulumundaki hataların ayıklanması, veri dönüştürme, değerlendirme ve uygulama betiklerinin yazılmasına yardım, README taslağının hazırlanması. Model eğitimi, deneyler, kart üzerindeki ölçümler ve kararlar takım tarafından yapıldı.
 
 ## Takım ve lisans
 
