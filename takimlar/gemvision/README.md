@@ -74,7 +74,7 @@ Okuma, model, iniş noktası ve çizim/kayıt ayrı iş parçacıklarında çal�
 - **Görev türü:** Semantik segmentasyon (6 sınıf)
 - **Başarım metriği ve gerekçesi:** mIoU (sınıflar üzerinden ortalama kesişim/birleşim). İniş güvenliği için az görülen ama kritik sınıfların (su, canlı/araç) da iyi bulunması gerekir; piksel doğruluğu büyük alanlı sınıflara (zemin, çim) ağırlık verdiği için yanıltıcı olur, mIoU her sınıfa eşit ağırlık verir. Ek olarak 8-bit nicemlemenin (quantization) getirdiği doğruluk kaybını, aynı modelin bilgisayardaki (float) ve kartta/TIDL öykünmesindeki mIoU farkıyla raporluyoruz.
 - **Eğitim verisi:** TU Graz Semantic Drone Dataset: 400 adet yüksek çözünürlüklü, nadir (tepeden) çekilmiş drone görüntüsü, piksel düzeyinde 24 sınıf etiketli (her görüntü için sınıf numaralı PNG maske). Bu 24 sınıfı yukarıdaki 6 sınıfa biz eşledik (`training/donustur_tugraz.py`, COCO biçimine dönüştürme). Kendi eğitim/doğrulama ayrımımızı yaptık: 318 eğitim, 82 doğrulama görüntüsü (adları `training/bolme_*.txt`; sınıf eşlemesi `training/class_mapping.json`). Veri seti lisansı gereği yeniden dağıtılamadığı için repoya konmamıştır (lisans aşağıda).
-- **Test verisi:** TODO. Not: TU Graz verisi lisansı gereği `test-seti/` içine konamayabilir; test için kendi çektiğimiz ya da yeniden dağıtıma izin veren lisanslı drone görüntüleri ve maskeleri kullanılmalı. Biçim: [Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats). Eğitim verisinden nasıl ayrıldığını burada belirtin.
+- **Test verisi:** `test-seti/` içindeki 30 görüntü ve elle etiketlenmiş 30 maske (biçim: [Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats)). TU Graz'dan değildir ve eğitimde hiç kullanılmamıştır: takım üyelerinin Aralık 2026'da bina pencere ve balkonlarından çektiği 26 fotoğraf (gündüz, gece, kar, bulanık) ve drone videolarından alınmış 4 kare. Etiketler modelin ön tahmininden başlanıp piksel düzeyinde elle düzeltildi, emin olunamayan bölgeler 255 (yok say) bırakıldı. Ayrıntılar `test-seti/README.md`'de.
 - **Eğitim süreci:** T3/TI edgeai-tensorlab ModelMaker ile, Windows + WSL2 Ubuntu 22.04 üzerinde NVIDIA GPU'da eğitildi. 150 epoch, batch size 8, öğrenme oranı 0,001 (cosine planı, 1 epoch ısınma), weight decay 0,0001, ImageNet ön eğitimli MobileNetV2 omurgasından ince ayar. Eğitim ve ModelMaker derlemesi NVIDIA RTX 4070'te yaklaşık 50 dakika sürdü. Ayar dosyası: `training/config_segmentation_drone.yaml`; ModelMaker'a yaptığımız küçük ekler `training/edgeai_tensorlab.patch`. Yeniden üretme adımları `training/README.md`'de.
 - **Hızlandırıcıya derleme:** ModelMaker'ın derleme adımı (TIDL, 8-bit, kalibrasyon görüntüleri eğitim kümesinden). Kartın SDK'sı 11_00_00 olduğu için TIDL araçlarının **11_00_06_00** sürümü kullanıldı; 11_00_08 ile derlenen artifacts kartta çalışmadı. Son Resize katmanı `training/son_resize_cikar.py` ile çıkarıldıktan sonra model `training/derle_kart11.py` ile yeniden derlendi; grafik değiştiği için ModelMaker'ın nicemleme parametreleri kullanılmadı, kalibrasyon eğitim kümesinden baştan yapıldı (`NOPROTO=1`). Adımlar `training/README.md`'de. Not: `model/param.yaml` ModelMaker derlemesinden kalmıştır ve ön işleme ayarlarını (cv2, INTER_LINEAR, 512×512, RGB) belgelemek için repodadır; içindeki araç sürümü (11.1), alt grafik sayısı (16) ve çıkış boyutu (512×512) bilgileri o derlemeye aittir. Kartta çalışan `model/artifacts/` 11_00_06_00 ile tek alt grafik olarak derlenmiştir ve kod param.yaml'ı okumaz.
 - **Hızlandırıcıda / CPU'da çalışan kısım:** Modelin tüm katmanları (123/123 düğüm, tek TIDL alt grafiği; `model/artifacts/allowedNode.txt`) C7x/MMA hızlandırıcısında çalışır. CPU'da yalnızca görüntü okuma, 512×512'ye yeniden boyutlandırma, 128×128 maskenin görüntü boyutuna büyütülmesi, iniş noktası seçimi ve çizim kalır.
@@ -107,7 +107,7 @@ Süre (512×512 maske, doğrulama kümesinin 80 maskesi, PC'de tek çekirdek): m
 
 ## Sonuçlar
 
-Doğrulama kümesi (82 görüntü, eğitimde kullanılmadı) sonuçları; kart ölçümü `olcum/calistir.py` ile alındı. TODO: `test-seti/` hazır olunca onun `sonuc.json` değerlerini ekleyin.
+Doğrulama kümesi (82 görüntü, eğitimde kullanılmadı) sonuçları; kart ölçümü `olcum/calistir.py` ile alındı. Kendi test setimizin sonuçları tablonun altında.
 
 
 | | Değer |
@@ -120,6 +120,19 @@ Doğrulama kümesi (82 görüntü, eğitimde kullanılmadı) sonuçları; kart �
 | Canlı uygulama, uçtan uca (kartta, 1280×768 test videosu) | 26,6 FPS |
 | İniş dairesi gerçekte tamamen güvenli (kartta) | %96,3 (82 görüntünün 79'u; nokta her görüntüde bulundu) |
 | Güvensiz pikseli güvenli sanma oranı (kartta) | %10,1 |
+
+**Kendi test setimiz (`test-seti/`, 30 kare, eğitim alanı dışı):**
+
+| | Değer |
+|---|---|
+| mIoU (6 sınıf) | **%29,4** |
+| mIoU, gündüz (17 kare) / gece (9 kare) | %34,9 / %16,6 |
+| mIoU, drone video kareleri (4 kare) | %20,4 |
+| Piksel doğruluğu | %56,6 |
+| İniş noktası bulunan kare | 27/30 |
+| İniş dairesi gerçekte tamamen güvenli | 20/27 |
+
+Bu değerler aynı modelle PC'de (float) ölçüldü; kartta `olcum/calistir.py` ile alınan `sonuc.json` değerleri TODO. Sınıf bazında IoU: düz zemin %43,5, çim %17,2, bitki örtüsü %61,0, su %0,3, yapı/engel %39,1, canlı/araç %15,4. Düşüşün nedeni test setinin eğitim verisinden bilerek farklı seçilmesidir: TU Graz yalnızca gündüz ve tepeden çekilmiş drone görüntüsü içerir; bizim setimizde bina pencerelerinden eğik açı, gece, kar, sokak lambası ışığı ve sıkıştırılmış telefon görüntüsü var. En sık hatalar: gece çimin su sanılması, pervaz/çatı gibi düz gri yüzeylerin zemin, parke taşının yapı sanılması ve eğik açıdaki araçların yapı sanılması. Test verisinin modele avantaj sağlamadığını göstermek için bu seti eğitimden tamamen ayrı tuttuk ve zorlandığı kareleri de bilerek dahil ettik.
 
 FPS ve gecikme `degerlendir.py`'de yalnızca model çalışma süresidir (ön işleme, iniş noktası ve kayıt hariç). Kamera dahil uçtan uca FPS `canli.py`'nin `ozet.json`'unda ayrıca raporlanır.
 
