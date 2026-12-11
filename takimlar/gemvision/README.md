@@ -22,7 +22,6 @@ Uçta (kart üzerinde) çalışmanın gerekçesi: İniş kararı uçuş sırası
 
 - **Kart:** T3-GEM-O1
 - **Kamera:** TODO (kamera modeli ve bağlantı şekli: MIPI CSI / USB)
-- **Diğer:** TODO (varsa ekran, güç kaynağı, drone / sabit düzenek)
 
 ![Düzenek](docs/duzenek.jpg) <!-- TODO: docs/duzenek.jpg fotoğrafını ekleyin -->
 
