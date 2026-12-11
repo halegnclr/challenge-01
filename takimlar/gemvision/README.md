@@ -149,7 +149,7 @@ Proje bu yarışma için geliştirilmiştir.
 
 ## Kullanılan yapay zekâ araçları
 
-Geliştirmede yapay zekâ asistanı olarak Claude (Anthropic) kullanıldı: ortam kurulumundaki hataların ayıklanması, veri dönüştürme, kartta deneme, değerlendirme ve canlı uygulama betiklerinin yazılmasına yardım, README taslağının hazırlanması. Model eğitimi, deneyler, kart üzerindeki ölçümler ve kararlar takım tarafından yapıldı.
+Geliştirmede yapay zekâ asistanı olarak Claude (Anthropic) kullanıldı: ortam kurulumundaki hataların ayıklanması, veri dönüştürme, değerlendirme ve uygulama betiklerinin yazılmasına yardım, README taslağının hazırlanması. Model eğitimi, deneyler, kart üzerindeki ölçümler ve kararlar takım tarafından yapıldı.
 
 ## Takım ve lisans
 
