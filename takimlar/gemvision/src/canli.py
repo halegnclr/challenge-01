@@ -18,6 +18,9 @@ Kullanım (kartta, root olarak, takım klasöründen):
   python3 src/canli.py --kaynak /dev/video2
   # Ekran bağlıysa pencerede göster:
   python3 src/canli.py --kaynak /dev/video2 --goster
+  # Kartta ekran yoksa: görüntüyü aynı ağdaki bilgisayarın tarayıcısına ver
+  # (tarayıcıda http://<kartın-ip-adresi>:8080 açın):
+  python3 src/canli.py --kaynak /dev/video2 --web 8080
   # Kamera yoksa / PC'de deneme: video dosyası ya da görüntü klasörü
   python3 src/canli.py --kaynak ornek.mp4
   # GStreamer boru hattı (ör. CSI kamera). appsink ile bitmeli, BGR vermeli:
@@ -38,6 +41,7 @@ import signal
 import sys
 import tempfile
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import time
 from collections import deque
 
@@ -320,6 +324,72 @@ def fps_yazisi_ciz(goruntu, satirlar):
         y += adim
 
 
+class WebYayin:
+    """Çizilen kareleri tarayıcıya MJPEG olarak verir (kartta ekran yoksa). Yalnızca standart
+    kütüphane + cv2. İzleyen yokken JPEG sıkıştırma yapılmaz, CPU harcanmaz."""
+
+    SAYFA = (b"<!doctype html><meta charset=utf-8><title>GemVision</title>"
+             b"<body style='margin:0;background:#111'><img src='/akis' style='width:100%;height:auto'></body>")
+
+    def __init__(self, port):
+        self.jpeg, self.no, self.izleyici = None, 0, 0
+        self.kosul = threading.Condition()
+        yayin = self
+
+        class Isleyici(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                if self.path != "/akis":
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(WebYayin.SAYFA)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=kare")
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                with yayin.kosul:
+                    yayin.izleyici += 1
+                with yayin.kosul:
+                    son = yayin.no      # yalnızca bundan sonraki yeni kareleri gönder
+                try:
+                    while True:
+                        with yayin.kosul:
+                            yayin.kosul.wait_for(lambda: yayin.no != son, timeout=2)
+                            if yayin.no == son or yayin.jpeg is None:
+                                continue
+                            veri, son = yayin.jpeg, yayin.no
+                        self.wfile.write(b"--kare\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(veri))
+                        self.wfile.write(veri)
+                        self.wfile.write(b"\r\n")
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
+                finally:
+                    with yayin.kosul:
+                        yayin.izleyici -= 1
+
+        self.sunucu = ThreadingHTTPServer(("0.0.0.0", port), Isleyici)
+        self.sunucu.daemon_threads = True
+        threading.Thread(target=self.sunucu.serve_forever, name="web", daemon=True).start()
+        print("Web görüntüsü: tarayıcıda http://<kartın-ip-adresi>:%d açın (ip için: hostname -I)" % port)
+
+    def guncelle(self, cizim):
+        if self.izleyici == 0:
+            return
+        ok, buf = cv2.imencode(".jpg", cizim, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        if ok:
+            with self.kosul:
+                self.jpeg, self.no = buf.tobytes(), self.no + 1
+                self.kosul.notify_all()
+
+    def kapat(self):
+        self.sunucu.shutdown()
+        self.sunucu.server_close()
+
+
 def main():
     takim = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(description="Canlı iniş bölgesi segmentasyonu (kamera / video).")
@@ -339,6 +409,8 @@ def main():
     ap.add_argument("--goster", action="store_true", help="pencerede göster (ekran ve GUI'li cv2 gerekir)")
     ap.add_argument("--ekran-gst", default=None,
                     help="çizimi GStreamer ile ekrana ver, ör. \"appsrc ! videoconvert ! kmssink sync=false\"")
+    ap.add_argument("--web", type=int, default=0, metavar="PORT",
+                    help="çizimi tarayıcıya ver (ör. 8080; kartta ekran yoksa, aynı ağdaki bilgisayardan izlenir)")
     ap.add_argument("--cikti", default="canli_cikti", help="kayıt ve ozet.json klasörü")
     ap.add_argument("--kayit-yok", action="store_true", help="video kaydetme")
     ap.add_argument("--kayit-fps", type=float, default=0, help="kayıt FPS'i (0 = kaynağınki, yoksa 30)")
@@ -365,7 +437,7 @@ def main():
 
     os.makedirs(args.cikti, exist_ok=True)
     calisma = tempfile.TemporaryDirectory()
-    kaynak = kaydedici = ekran = None
+    kaynak = kaydedici = ekran = web = None
     is_parcaciklari = []
     maskeler = queue.Queue(maxsize=2)    # model -> iniş noktası
     sonuclar = queue.Queue(maxsize=2)    # iniş noktası -> çizim (ana iş parçacığı)
@@ -390,6 +462,8 @@ def main():
         for _ in range(args.isinma):
             sess.run(None, {giris_adi: bos})
 
+        if args.web:
+            web = WebYayin(args.web)
         kaynak = Kaynak(args, dur)
         is_parcaciklari = [
             threading.Thread(target=model_dongusu, args=(sess, giris_adi, kaynak, maskeler, dur),
@@ -443,6 +517,8 @@ def main():
                 kaydedici.ekle(oge["no"], cizim)
             if ekran is not None:
                 ekran.write(cizim)
+            if web is not None:
+                web.guncelle(cizim)
             if pencere:
                 cv2.imshow("GemVision", cizim)
                 if (cv2.waitKey(1) & 0xFF) in (ord("q"), 27):
@@ -484,6 +560,8 @@ def main():
             kaydedici.kapat()
         if ekran is not None:
             ekran.release()
+        if web is not None:
+            web.kapat()
         if pencere:
             cv2.destroyAllWindows()
         calisma.cleanup()

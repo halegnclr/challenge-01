@@ -45,6 +45,7 @@ source /opt/t3-edgeai-env
 # (/dev/video2 örnektir; kamerayı `v4l2-ctl --list-devices` ile bulun)
 python3 src/canli.py --kaynak /dev/video2              # canli_cikti/canli.mp4 + ozet.json kaydeder
 python3 src/canli.py --kaynak /dev/video2 --goster     # ekran bağlıysa pencerede de gösterir
+python3 src/canli.py --kaynak /dev/video2 --web 8080   # ekran yoksa: aynı ağdaki bilgisayarın tarayıcısında http://<kart-ip>:8080
 python3 src/canli.py --kaynak ornek.mp4                # kamerasız deneme: video dosyası ya da görüntü klasörü
 # Durdurmak için q ya da Ctrl+C (model işini bitirip düzgün kapanır; kill -9 kullanmayın).
 
