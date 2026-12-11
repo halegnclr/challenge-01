@@ -1,0 +1,101 @@
+goruntu,tur,bulanik,inis_bulundu,x,y,yaricap,gozle_karar,not
+ek_001.jpg,fotograf,0,0,,,,nokta_yok,
+ek_002.jpg,fotograf,0,1,317,335,77,dogru,
+ek_003.jpg,fotograf,0,1,538,980,179,belirsiz,"gece, karanlık zemin"
+ek_004.jpg,fotograf,0,1,361,737,66,dogru,
+ek_005.jpg,fotograf,0,1,388,1187,69,yanlis,pervaz/çatı kenarı
+ek_006.jpg,fotograf,0,1,553,801,62,dogru,
+ek_007.jpg,fotograf,0,1,511,913,80,dogru,
+ek_008.jpg,fotograf,0,0,,,,nokta_yok,
+ek_009.jpg,fotograf,0,0,,,,nokta_yok,
+ek_010.jpg,fotograf,0,1,261,776,182,belirsiz,rampa/merdiven yakını
+ek_011.jpg,fotograf,0,1,605,620,109,dogru,
+ek_012.jpg,fotograf,0,1,620,684,287,dogru,
+ek_013.jpg,fotograf,0,1,1078,834,124,yanlis,pervaz
+ek_014.jpg,fotograf,0,1,966,733,225,yanlis,pervaz
+ek_015.jpg,fotograf,0,1,204,669,199,yanlis,pervaz/duvar
+ek_016.jpg,fotograf,0,1,1100,410,132,dogru,
+ek_017.jpg,fotograf,0,1,170,789,169,yanlis,pervaz
+ek_018.jpg,fotograf,0,1,442,637,94,dogru,
+ek_019.jpg,fotograf,0,1,296,552,125,dogru,
+ek_020.jpg,fotograf,0,1,178,707,114,dogru,
+ek_021.jpg,fotograf,0,1,136,451,123,dogru,
+ek_022.jpg,fotograf,0,1,293,555,121,dogru,
+ek_023.jpg,fotograf,0,1,522,639,154,dogru,
+ek_024.jpg,fotograf,0,1,331,409,89,dogru,
+ek_025.jpg,fotograf,0,1,804,834,153,dogru,
+ek_026.jpg,fotograf,0,1,688,931,75,dogru,
+ek_027.jpg,fotograf,0,1,910,209,84,dogru,
+ek_028.jpg,fotograf,0,1,462,474,113,dogru,
+ek_029.jpg,fotograf,0,1,586,119,85,yanlis,ufukta pus/uzak alan
+ek_030.jpg,fotograf,0,1,119,505,115,dogru,
+ek_031.jpg,fotograf,0,1,95,654,92,yanlis,balkon duvarı
+ek_032.jpg,fotograf,0,1,275,275,273,yanlis,duvar üstü
+ek_033.jpg,fotograf,0,1,399,440,75,dogru,
+ek_034.jpg,fotograf,0,1,667,934,48,dogru,
+ek_035.jpg,fotograf,0,1,344,865,67,dogru,
+ek_036.jpg,fotograf,0,1,538,310,74,dogru,
+ek_037.jpg,fotograf,0,1,681,894,64,yanlis,pervaz
+ek_038.jpg,fotograf,0,1,440,1026,159,yanlis,balkon zemini
+ek_039.jpg,fotograf,0,1,534,811,161,belirsiz,çit kenarı
+ek_040.jpg,fotograf,0,1,637,859,81,dogru,
+ek_041.jpg,fotograf,0,1,162,496,158,dogru,
+ek_042.jpg,fotograf,0,1,617,414,94,dogru,
+ek_043.jpg,fotograf,0,0,,,,nokta_yok,
+ek_044.jpg,fotograf,0,1,260,1100,149,dogru,
+ek_045.jpg,fotograf,0,1,646,1146,129,dogru,
+ek_046.jpg,fotograf,1,1,490,1062,194,belirsiz,"gece, çok karanlık"
+ek_047.jpg,fotograf,0,1,473,583,199,dogru,
+ek_048.jpg,fotograf,0,1,562,198,89,yanlis,bank/çim kenarı
+ek_049.jpg,fotograf,0,1,561,177,126,dogru,
+ek_050.jpg,fotograf,0,1,166,1111,164,yanlis,bina duvarı
+ek_051.jpg,fotograf,0,1,631,189,120,dogru,
+ek_052.jpg,fotograf,1,0,,,,nokta_yok,
+ek_053.jpg,fotograf,0,1,522,511,102,dogru,
+ek_054.jpg,fotograf,0,1,737,808,92,dogru,
+ek_055.jpg,fotograf,0,1,226,733,69,dogru,
+ek_056.jpg,fotograf,0,1,507,420,51,yanlis,bina çatısı
+ek_057.jpg,fotograf,0,1,462,553,90,dogru,
+ek_058.jpg,fotograf,0,1,1048,151,83,yanlis,bina duvarı
+ek_059.jpg,fotograf,0,1,671,241,66,yanlis,bina duvarı
+ek_060.jpg,fotograf,0,1,342,1168,65,yanlis,pervaz
+ek_061.jpg,fotograf,0,1,962,262,154,dogru,
+ek_062.jpg,fotograf,0,1,174,354,83,dogru,
+ek_063.jpg,video_karesi,0,1,738,379,97,dogru,
+ek_064.jpg,video_karesi,0,1,351,307,98,dogru,
+ek_065.jpg,video_karesi,0,1,350,327,112,dogru,
+ek_066.jpg,video_karesi,0,1,456,320,132,dogru,
+ek_067.jpg,video_karesi,0,1,471,337,140,dogru,
+ek_068.jpg,video_karesi,0,1,465,337,140,dogru,
+ek_069.jpg,video_karesi,0,1,424,325,150,dogru,
+ek_070.jpg,video_karesi,0,1,404,327,149,dogru,
+ek_071.jpg,video_karesi,0,1,443,327,148,dogru,
+ek_072.jpg,video_karesi,0,1,350,331,145,dogru,
+ek_073.jpg,video_karesi,0,1,365,301,113,dogru,
+ek_074.jpg,video_karesi,0,1,370,301,105,dogru,
+ek_075.jpg,video_karesi,0,1,381,286,93,dogru,
+ek_076.jpg,video_karesi,0,1,355,387,88,dogru,
+ek_077.jpg,video_karesi,0,1,363,389,86,dogru,
+ek_078.jpg,video_karesi,0,1,366,381,80,dogru,
+ek_079.jpg,video_karesi,0,1,385,374,103,dogru,
+ek_080.jpg,video_karesi,0,1,92,385,91,dogru,
+ek_081.jpg,video_karesi,0,1,379,385,91,dogru,
+ek_082.jpg,video_karesi,0,1,365,393,84,dogru,
+ek_083.jpg,video_karesi,0,1,682,370,106,dogru,
+ek_084.jpg,video_karesi,0,1,684,378,99,dogru,
+ek_085.jpg,video_karesi,0,1,611,372,103,dogru,
+ek_086.jpg,video_karesi,0,1,602,353,80,dogru,
+ek_087.jpg,video_karesi,0,1,394,400,76,dogru,
+ek_088.jpg,video_karesi,0,1,379,394,72,dogru,
+ek_089.jpg,video_karesi,0,1,378,376,68,dogru,
+ek_090.jpg,video_karesi,0,1,413,381,95,dogru,
+ek_091.jpg,video_karesi,0,1,411,381,95,dogru,
+ek_092.jpg,video_karesi,0,1,101,379,97,dogru,
+ek_093.jpg,video_karesi,0,1,409,376,100,dogru,
+ek_094.jpg,video_karesi,0,1,417,378,98,dogru,
+ek_095.jpg,video_karesi,0,1,202,309,79,dogru,
+ek_096.jpg,video_karesi,0,1,150,353,95,dogru,
+ek_097.jpg,video_karesi,0,1,170,370,106,dogru,
+ek_098.jpg,video_karesi,0,1,536,155,74,dogru,
+ek_099.jpg,video_karesi,0,1,546,150,73,dogru,
+ek_100.jpg,video_karesi,0,1,224,174,99,dogru,
